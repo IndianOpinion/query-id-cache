@@ -27,11 +27,32 @@ Requirements: PHP 8.1 or later, WordPress 6.4 or later. No runtime dependencies.
 
 **Without Composer.** Download the release, unpack it to `wp-content/plugins/query-id-cache/` and activate it. The plugin carries its own autoloader.
 
-**With Composer.**
+**With Composer.** The package is not on Packagist yet (the listing is pending), so tell Composer where it lives first, then require it:
 
 ```sh
+composer config repositories.query-id-cache '{"type": "vcs", "url": "https://github.com/IndianOpinion/query-id-cache", "no-api": true}'
 composer require indianopinion/query-id-cache
 ```
+
+That leaves this in your `composer.json`:
+
+```json
+{
+    "repositories": [
+        {
+            "name": "query-id-cache",
+            "type": "vcs",
+            "url": "https://github.com/IndianOpinion/query-id-cache",
+            "no-api": true
+        }
+    ],
+    "require": {
+        "indianopinion/query-id-cache": "^0.1.0"
+    }
+}
+```
+
+`"no-api": true` makes Composer read the repository with git instead of the GitHub API. Without it, an anonymous install fails once the API's limit of 60 requests an hour is used up, which happens quickly on shared machines and CI runners; with it, no GitHub token is needed. The plugin has no runtime Composer dependencies, so no other entry is needed. When the Packagist listing is live, the plain `composer require indianopinion/query-id-cache` will work and the `repositories` entry can go.
 
 The package type is `wordpress-plugin`, so `composer/installers` places it in your plugins directory if your project uses it.
 
