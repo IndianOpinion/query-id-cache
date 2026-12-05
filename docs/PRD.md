@@ -118,9 +118,12 @@ Non-goals:
 8. A query is skipped when another component has already answered it
    (the incoming value of the short-circuit filter is not null). The
    plugin steps aside and does not record anything.
-9. A query is skipped when it asked for `suppress_filters`. WordPress does
-   not run the filters for it, so the plugin never sees it; this needs no
-   code but must be documented.
+9. A query is skipped when it asked for `suppress_filters`. WordPress
+   still runs the short-circuit filter (`posts_pre_query`) for it, and the
+   found-rows filters, but not the result filters the plugin records from
+   (`posts_results`, `the_posts`). So the plugin excludes such a query
+   explicitly: it is neither served nor recorded. This must be documented,
+   including that `get_posts()` sets `suppress_filters` by default.
 10. A query is eligible only when it matches at least one registered
     signature whose context predicate is true for this request. When
     several signatures match, the first in registration order wins and its
@@ -605,9 +608,10 @@ small fake `WP_Query`. Each test names the cases it covers.
     `InvalidSignature` (5.1).
 55. The debug header appears only when enabled and only on eligible
     anonymous responses, with counts only (11, section 8).
-56. The README states that a query with `suppress_filters` is never seen
-    by the plugin; a test confirms the plugin adds no cache behaviour to
-    such a query (9).
+56. The README states that a query with `suppress_filters` is skipped,
+    and that `get_posts()` sets it by default; tests confirm the plugin
+    neither records such a query nor serves it from an entry recorded by
+    the same query without the flag (9).
 57. A sticky-post change drops entries that a theme's own sticky emulation
     cached, and the main home query is never served (42, 49).
 58. Two store instances sharing one object cache: a bump made through one

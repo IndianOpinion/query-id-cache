@@ -140,8 +140,11 @@ queries themselves (`s` set) are always excluded.
 
 **`suppress_filters` needs code (correction to case 9).** The PRD says a
 `suppress_filters` query never reaches the plugin. Core source shows
-`posts_pre_query` runs regardless of `suppress_filters`; only
-`posts_request`, `posts_results` and `the_posts` are skipped. Left alone,
+`posts_pre_query` runs regardless of `suppress_filters`, and so do
+`found_posts_query` and `found_posts`; the clause filters, `posts_request`,
+`posts_results` and `the_posts` are skipped (checked in WordPress 6.4.5,
+the minimum supported version, and 6.5.5). The PRD's case 9 now says
+the same. Left alone,
 such a query could be served but never recorded correctly. So
 `suppress_filters` is a hard exclusion, and the README says so, noting that
 `get_posts()` sets it by default (test 56).
