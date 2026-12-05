@@ -317,6 +317,21 @@ final class QueryEligibilityTest extends TestCase
     }
 
     /**
+     * Test 56, served side: posts_pre_query still runs for a suppress_filters
+     * query, so an entry recorded by the same query without the flag must
+     * not answer it. The result filters would not run on the way out.
+     */
+    public function test_suppress_filters_query_is_not_served_from_an_existing_entry(): void
+    {
+        $this->assertTrue($this->served_twice([]), 'the same query without the flag is cached');
+        $this->new_request();
+        $q = $this->query(['suppress_filters' => true]);
+        $q->query();
+        $this->shutdown();
+        $this->assertSame(1, $q->queries_run, 'the suppress_filters query goes to the database');
+    }
+
+    /**
      * Test 7: the per-query filter has the final say (5.3).
      */
     public function test_query_eligible_filter(): void

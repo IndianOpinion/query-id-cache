@@ -8,12 +8,22 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- PRD case 9 and acceptance test 56 said WordPress never shows a
+  `suppress_filters` query to the plugin. It does: `posts_pre_query` still
+  runs for it. The PRD now matches the code and README, which already
+  exclude such a query explicitly (#3).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that
   put the plugin in the site's plugins folder rather than `vendor/`:
   allowing and requiring `composer/installers`, and `installer-paths` when
   `composer.json` is not in the WordPress root (#6).
+
+### Tests
+
+- A `suppress_filters` query is not served from an entry recorded by the
+  same query without the flag (#3). The existing test passed even with
+  the exclusion removed.
 
 ## [0.1.0] - 2026-11-14
 
