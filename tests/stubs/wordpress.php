@@ -347,6 +347,19 @@ final class WP_CLI
     {
         self::$lines[] = $line;
     }
+
+    /**
+     * Like WP-CLI, ends the command: here by throwing.
+     */
+    public static function error(string $message): never
+    {
+        self::$lines[] = 'Error: ' . $message;
+        throw new WpCliExit($message);
+    }
+}
+
+final class WpCliExit extends RuntimeException
+{
 }
 
 // Hooks.

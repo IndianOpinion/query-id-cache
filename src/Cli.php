@@ -27,6 +27,8 @@ final class Cli
     /**
      * Show store type, entry count, generation, size, ages and entries per signature.
      *
+     * Takes no options: an unknown flag is an error.
+     *
      * ## EXAMPLES
      *
      *     wp query-id-cache status
@@ -36,6 +38,7 @@ final class Cli
      */
     public function status(array $args = [], array $assoc = []): void
     {
+        self::refuse_parameters($args, $assoc);
         $store   = $this->plugin->store();
         $info    = $store->describe();
         $entries = $this->valid_entries($store);
@@ -102,6 +105,9 @@ final class Cli
     /**
      * Drop every entry and bump the generation.
      *
+     * Takes no options: an unknown flag, `--dry-run` included, is an error
+     * and nothing is flushed.
+     *
      * ## EXAMPLES
      *
      *     wp query-id-cache flush
@@ -111,8 +117,31 @@ final class Cli
      */
     public function flush(array $args = [], array $assoc = []): void
     {
+        self::refuse_parameters($args, $assoc);
         $this->plugin->flush();
         $this->line('Flushed. Generation is now ' . $this->plugin->store()->generation() . '.');
+    }
+
+    /**
+     * WP-CLI checks parameters only against a synopsis, and a command
+     * without options has none, so the check is made here. Worded as
+     * WP-CLI words its own parameter errors.
+     *
+     * @param list<string>          $args
+     * @param array<string, string> $assoc
+     */
+    private static function refuse_parameters(array $args, array $assoc): void
+    {
+        $errors = [];
+        foreach (array_keys($assoc) as $name) {
+            $errors[] = sprintf('unknown --%s parameter', $name);
+        }
+        if ($args !== []) {
+            $errors[] = 'Too many positional arguments: ' . implode(' ', $args);
+        }
+        if ($errors !== []) {
+            \WP_CLI::error("Parameter errors:\n " . implode("\n ", $errors));
+        }
     }
 
     /**

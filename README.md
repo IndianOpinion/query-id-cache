@@ -210,6 +210,8 @@ wp query-id-cache list [--signature=<name>]   # key, signature, class, age, IDs,
 wp query-id-cache flush                       # drop everything, bump the generation
 ```
 
+`flush` has no dry run. Every subcommand refuses an unknown flag with a parameter error and exit code 1, so a mistyped `--dry-run` never flushes.
+
 `status` flags a signature as "keys never repeat" when it has stored 50 or more entries and never written the same key twice. That usually means a relative date ("after one week ago") or another per-request value in its SQL, so its entries can never be hit.
 
 ## Observability
