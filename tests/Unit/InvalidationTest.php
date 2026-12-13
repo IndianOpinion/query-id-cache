@@ -121,6 +121,28 @@ final class InvalidationTest extends TestCase
     }
 
     /**
+     * A password set or removed while the post stays published drops fresh
+     * entries in scope and every entry containing the ID, like an unpublish.
+     */
+    public function test_password_change_while_published(): void
+    {
+        $before = WpStub::add_post(1, 'publish', 'post', [20]);
+        $after = clone $before;
+        $after->post_password = 'secret';
+        do_action('post_updated', 1, $after, $before);
+        // fresh_b (scope), fresh_all (reads all), ttl_a (contains 1).
+        $this->assertSame(['fresh_a', 'page_a', 'ttl_all'], $this->keys());
+        $this->assertSame(['password:3'], $this->events);
+
+        // Removing it again adds the post back to lists that exclude passwords.
+        $this->seed('fresh_b', ['class' => 'fresh', 'scope' => [20], 'all' => false, 'ids' => [3]]);
+        $this->events = [];
+        do_action('post_updated', 1, $before, $after);
+        $this->assertNotContains('fresh_b', $this->keys());
+        $this->assertSame(['password:1'], $this->events);
+    }
+
+    /**
      * Test 32: menu order and parent changes count too (case 38).
      */
     public function test_menu_order_change(): void

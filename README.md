@@ -193,6 +193,7 @@ Invalidation runs in every context (admin, REST, cron, WP-CLI, AJAX, imports), b
 | Publish (including scheduled) | `transition_post_status` | Fresh entries of that type whose scope meets the post's terms, or that read everything |
 | Unpublish, trash | `transition_post_status` | The same, plus every entry containing the post |
 | Date, menu order, type or parent change | `post_updated` | Fresh entries in scope. Title, content and excerpt edits drop nothing |
+| Password set or removed while published | `post_updated` | As for an unpublish: fresh entries in scope, plus every entry containing the post |
 | Permanent delete | `before_delete_post` reads status and terms, `deleted_post` acts | As for an unpublish |
 | Terms change on a published post | `set_object_terms` (old and new term taxonomy IDs) | Fresh entries meeting either set or reading everything, plus entries in scope containing the post |
 | Term edit, delete or split | `edit_term`, `edited_term`, `delete_term`, `split_shared_term` | Every entry whose scope holds the term (or, for an edit, its old or new ancestors) |
@@ -230,7 +231,7 @@ wp query-id-cache flush                       # drop everything, bump the genera
 
 ## FAQ
 
-**Will it ever show a draft or private post?** Only queries for status `publish` are cached, entries hold IDs only, and every hit re-checks the status of each ID in memory. Signed-in users and previews are never served.
+**Will it ever show a draft or private post?** Only queries for status `publish` are cached, entries hold IDs only, and every hit re-checks the status of each ID in memory. A post that gains a password drops every entry that holds it, and a hit for a query with `has_password` also re-checks each ID's password state, so a list that excludes protected posts never shows one. Signed-in users and previews are never served.
 
 **Does it cache post content?** No. Posts are loaded fresh through the normal WordPress caches on every hit, so editing a title or image needs no invalidation.
 
