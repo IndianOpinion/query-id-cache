@@ -179,6 +179,55 @@ final class ApiTest extends TestCase
     }
 
     /**
+     * `flush --dry-run` and `status --bogus` are refused, and nothing is
+     * flushed. WP-CLI validates flags only against a synopsis.
+     */
+    public function test_cli_refuses_unknown_flags(): void
+    {
+        $cli = new Cli($this->plugin, static function (string $l): void {
+        });
+        $this->query()->query();
+        $this->shutdown();
+        $generation = $this->plugin->store()->generation();
+
+        foreach ([['flush', [], ['dry-run' => '1']], ['flush', ['now'], []], ['status', [], ['bogus' => '1']]] as [$method, $args, $assoc]) {
+            \WP_CLI::$lines = [];
+            try {
+                $cli->$method($args, $assoc);
+                $this->fail($method . ' accepted ' . json_encode([$args, $assoc]));
+            } catch (\WpCliExit $e) {
+                $this->assertStringStartsWith('Parameter errors:', $e->getMessage());
+            }
+        }
+        $this->assertStringContainsString('unknown --bogus parameter', implode("\n", \WP_CLI::$lines));
+        $this->assertSame($generation, $this->plugin->store()->generation(), 'nothing flushed');
+        $this->assertCount(1, $this->blob_entries());
+    }
+
+    /**
+     * Every subcommand without an OPTIONS section must refuse unknown flags itself.
+     */
+    public function test_every_subcommand_without_a_synopsis_refuses_unknown_flags(): void
+    {
+        $cli = new Cli($this->plugin, static function (string $l): void {
+        });
+        $checked = 0;
+        foreach ((new \ReflectionClass(Cli::class))->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->isConstructor() || str_contains((string) $method->getDocComment(), '## OPTIONS')) {
+                continue;
+            }
+            $checked++;
+            try {
+                $method->invoke($cli, [], ['bogus' => '1']);
+                $this->fail($method->getName() . ' accepted --bogus');
+            } catch (\WpCliExit $e) {
+                $this->assertStringContainsString('unknown --bogus parameter', $e->getMessage());
+            }
+        }
+        $this->assertSame(2, $checked);
+    }
+
+    /**
      * Test 38: `wp query-id-cache flush` empties the store and bumps the generation (case 43).
      * Test 13: `status` reports entries per signature and "keys never repeat" (case 16).
      */

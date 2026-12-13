@@ -8,6 +8,10 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `wp query-id-cache flush` and `status` now refuse unknown flags and extra
+  arguments with a parameter error and exit code 1. They have no options,
+  so WP-CLI had no synopsis to check and ignored them: `flush --dry-run`
+  flushed the cache. (#14)
 - PRD case 9 and acceptance test 56 said WordPress never shows a
   `suppress_filters` query to the plugin. It does: `posts_pre_query` still
   runs for it. The PRD now matches the code and README, which already
