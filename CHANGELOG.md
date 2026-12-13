@@ -8,6 +8,13 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A published post that gains or loses a password now invalidates cached
+  lists like an unpublish. Before, `post_updated` ignored the change because
+  the status stayed `publish`, so a list that excludes protected posts
+  (`has_password => false`, as the Recent Posts widget queries) kept showing
+  the post's title and excerpt until the entry expired. The hit-time safety
+  net also re-checks each ID's password state for queries that set
+  `has_password`. (#15)
 - PRD case 9 and acceptance test 56 said WordPress never shows a
   `suppress_filters` query to the plugin. It does: `posts_pre_query` still
   runs for it. The PRD now matches the code and README, which already

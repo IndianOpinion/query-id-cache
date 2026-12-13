@@ -54,7 +54,9 @@ final class Invalidator
     }
 
     /**
-     * Action: post_updated (case 38). Only order-relevant changes matter.
+     * Action: post_updated (case 38). Only order-relevant changes matter,
+     * and a password set or removed, which moves the post in or out of
+     * lists that filter on `has_password` while its status stays `publish`.
      */
     public function on_updated(mixed $post_id, mixed $after, mixed $before): void
     {
@@ -70,13 +72,14 @@ final class Invalidator
                 || (int) $after->menu_order !== (int) $before->menu_order
                 || $after->post_type !== $before->post_type
                 || (int) $after->post_parent !== (int) $before->post_parent;
-            if (! $changed) {
+            $password = (string) $after->post_password !== (string) $before->post_password;
+            if (! $changed && ! $password) {
                 return; // Title, content and excerpt edits need nothing: posts load fresh.
             }
             $terms = $this->terms_of($after);
             foreach (array_unique([$before->post_type, $after->post_type]) as $type) {
                 if ($this->covered($type)) {
-                    $this->drop_publish('update', $type, $terms, (int) $after->ID, $after->post_type !== $before->post_type);
+                    $this->drop_publish($password && ! $changed ? 'password' : 'update', $type, $terms, (int) $after->ID, $password || $after->post_type !== $before->post_type);
                 }
             }
         });

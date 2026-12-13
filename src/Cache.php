@@ -309,8 +309,12 @@ final class Cache
             }
         }
 
-        // Safety net (case 21), using only what is already in memory.
-        $kept = [];
+        // Safety net (case 21), using only what is already in memory. A
+        // query that filters on `has_password` also drops IDs whose password
+        // state no longer matches, as core's WHERE clause would.
+        $vars          = $query->query_vars;
+        $want_password = isset($vars['has_password']) ? (bool) $vars['has_password'] : null;
+        $kept          = [];
         foreach ($ids as $id) {
             $post = wp_cache_get($id, 'posts');
             if ($post === false) {
@@ -324,6 +328,9 @@ final class Cache
             if ($status !== 'publish') {
                 continue;
             }
+            if ($want_password !== null && is_object($post) && ((string) ($post->post_password ?? '') !== '') !== $want_password) {
+                continue;
+            }
             $kept[] = $id;
         }
         if (count($kept) !== count($ids)) {
@@ -335,7 +342,7 @@ final class Cache
                 // Our own drop: entries recorded in this request stay valid.
                 $this->seen_generation = $after;
             }
-            $this->logger->debug(sprintf('dropped %d unpublished ID(s) from a cached list; entry deleted.', $dropped));
+            $this->logger->debug(sprintf('dropped %d unpublished or password-changed ID(s) from a cached list; entry deleted.', $dropped));
         }
 
         $per_page             = (int) $query->get('posts_per_page', 10);

@@ -138,6 +138,7 @@ final class WP_Post
     public int $menu_order = 0;
     public int $post_parent = 0;
     public string $post_title = '';
+    public string $post_password = '';
 }
 
 final class WP_Error

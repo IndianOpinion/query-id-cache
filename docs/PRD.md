@@ -180,7 +180,8 @@ Non-goals:
 20. An empty cached list is a valid hit: it returns an empty list and
     primes nothing.
 21. After priming, the plugin drops any ID whose post no longer exists or
-    is no longer published, using only data already in memory. This is a
+    is no longer published, or, for a query that sets `has_password`, whose
+    password state no longer matches, using only data already in memory. This is a
     safety net for a missed invalidation, not the main mechanism. When it
     drops an ID it also deletes the entry, so the next request rebuilds it.
 22. The restored `found_posts` must reach the caller for every supported
@@ -258,6 +259,10 @@ everywhere.
     date, menu order, post type or parent changed. Title, content and
     excerpt edits drop nothing, because the IDs do not change and posts
     are loaded fresh.
+    A password set or removed while the post stays published is handled
+    as an unpublish: fresh entries in scope and every entry containing the
+    post are dropped, because lists that filter on `has_password` gain or
+    lose the post without any status change.
 39. **Delete**: when a post is deleted permanently without passing through
     the trash, the plugin reads its status and terms before deletion. If
     it was published, cases 36 and 37 apply as for an unpublish.

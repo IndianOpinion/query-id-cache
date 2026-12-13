@@ -227,6 +227,30 @@ final class KeyAndHitTest extends TestCase
     }
 
     /**
+     * A list that excludes password posts drops an ID that gained a password
+     * since the entry was stored, even if no invalidation ran (case 21).
+     */
+    public function test_safety_net_drops_ids_whose_password_state_changed(): void
+    {
+        $this->query(['has_password' => false], [1, 2, 3])->query();
+        $this->shutdown();
+
+        WpStub::$posts[2]->post_password = 'secret';
+        $this->new_request();
+        $q = $this->query(['has_password' => false]);
+        $this->assertSame([1, 3], array_map(static fn ($p) => $p->ID, $q->query()));
+        $this->assertSame(2, $q->found_posts);
+        $this->shutdown();
+        $this->assertSame([], $this->blob_entries(), 'entry deleted so the next request rebuilds it');
+
+        // A query with no password filter keeps the post, as core would.
+        $this->query([], [1, 2, 3])->query();
+        $this->shutdown();
+        $this->new_request();
+        $this->assertSame([1, 2, 3], array_map(static fn ($p) => $p->ID, $this->query()->query()));
+    }
+
+    /**
      * Test 17: entries recorded in the same request survive the safety net's own drop (case 21).
      */
     public function test_safety_net_does_not_discard_this_requests_entries(): void
